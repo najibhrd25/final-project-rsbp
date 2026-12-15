@@ -97,7 +97,21 @@ Pada proposal awal, kelompok sempat memperkirakan CQ7 dan CQ8 akan menghasilkan 
 
 ---
 
-### 3.3 Rekomendasi untuk Domain SVLK
+### 3.3 Bukti Pengujian Aktual (SWI-Prolog & Neo4j)
+
+Seluruh **CQ1–CQ8** telah dieksekusi langsung dan diverifikasi memberikan hasil yang konsisten 100% pada **SWI-Prolog 11.0.3** (`prolog/results.txt`) serta **Neo4j Desktop 2 / Cypher 25** (`neo4j/results.md` dan `neo4j/screenshots/q1.png`–`q8.png`). Empat tangkapan layar utama yang merepresentasikan *path finding* 6 simpul (CQ3b), validasi rantai pasok (CQ4), *default & exception* (CQ5), dan informasi tidak lengkap syarat ekspor (CQ8) disajikan pada Gambar 1–4.
+
+| Gambar 1. Visualisasi Graph 6 Simpul (CQ3b) | Gambar 2. Validasi Rantai Pasok Legal (CQ4) |
+| :---: | :---: |
+| ![Visualisasi Graph 6 Simpul CQ3b](../neo4j/screenshots/q3b-visual.png) | ![Hasil CQ4 Neo4j](../neo4j/screenshots/q4.png) |
+
+| Gambar 3. Default & Exception DKP (CQ5) | Gambar 4. Syarat Penerbitan Dokumen Ekspor (CQ8) |
+| :---: | :---: |
+| ![Hasil CQ5 Neo4j](../neo4j/screenshots/q5.png) | ![Hasil CQ8 Neo4j](../neo4j/screenshots/q8.png) |
+
+---
+
+### 3.4 Rekomendasi untuk Domain SVLK
 
 Untuk **domain Legalitas Kayu dan Rantai Kustodi SVLK**, **model yang lebih tepat sebagai mesin pengambil keputusan kepatuhan regulasi adalah Rule-Based (SWI-Prolog)** apabila prioritas utama sistem adalah **evaluasi aturan legalitas yang kompleks, berlapis, penuh pengecualian (DKP, CITES, larangan penerbitan), dan sering berubah mengikuti revisi Peraturan Menteri Kehutanan**. Pemeliharaan aturan (*rule maintainability*) di Prolog jauh lebih aman dan bersih karena setiap pasal regulasi direpresentasikan satu kali sebagai predikat modular yang langsung berefek ke seluruh query.
 

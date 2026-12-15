@@ -38,10 +38,13 @@ rsbp/
 ├── neo4j/
 │   ├── svlk.cypher              # Skrip build Knowledge Graph (CONSTRAINT + MERGE idempotent)
 │   ├── queries.cypher           # Daftar query Cypher CQ1–CQ8 + verifikasi idempotency
-│   └── screenshots/             # Tangkapan layar hasil query di Neo4j Browser
+│   ├── results.md               # Ringkasan tabel hasil eksekusi aktual CQ1–CQ8
+│   └── screenshots/             # Tangkapan layar hasil query CQ1–CQ8 di Neo4j Browser
 └── docs/
-    ├── laporan_kelompok13.md    # Laporan lengkap Final Project (≤10 halaman)
-    └── panduan_demo.md          # Skrip demo 20 menit & latihan modifikasi langsung
+    ├── laporan_kelompok13.md          # Sumber Markdown laporan Final Project
+    ├── Laporan_FP_RSBP_Kelompok13.pdf # Laporan final PDF (≤10 halaman)
+    ├── panduan_demo.md                # Skrip demo 20 menit & latihan modifikasi langsung
+    └── pembagian_tugas_commit.md      # Panduan pembagian tugas & alur commit tim
 ```
 
 ---
