@@ -6,6 +6,18 @@ Skrip graf: [svlk.cypher](svlk.cypher) | Daftar query: [queries.cypher](queries.
 
 ---
 
+## Verifikasi Idempotency (`MERGE` + `CONSTRAINT`, Dijalankan 2×)
+
+Setelah menjalankan `neo4j/svlk.cypher` secara berulang, jumlah node dan relasi tetap konsisten tanpa duplikasi:
+
+| `jumlahClass` | `jumlahIndividual` | `jumlahRelasi` |
+| :---: | :---: | :---: |
+| `27` | `59` | `162` |
+
+![Verifikasi Idempotency Neo4j](screenshots/idempotency.png)
+
+---
+
 ## CQ1 — Sertifikat Pemegang Izin Hutan & Masa Berlakunya
 
 | `pemegangIzin` | `namaPerusahaan` | `idSertifikat` | `nomorSertifikat` | `penerbitLPVI` | `masaBerlaku` | `status` |
