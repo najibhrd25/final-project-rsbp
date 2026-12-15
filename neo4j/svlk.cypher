@@ -5,7 +5,9 @@
 // Catatan : Skrip 100% IDEMPOTENT (memakai CONSTRAINT + MERGE).
 //           Aman dijalankan ulang berkali-kali tanpa duplikasi node/relasi.
 //           Di Neo4j Browser, aktifkan "Enable multi statement query editor"
-//           atau jalankan Blok 1 (Constraint) lalu Blok 2 (Data).
+//           atau jalankan Blok 1 (Constraint) lalu Blok 2-4 (Data).
+//           (Jika sebelumnya pernah menjalankan versi lama skrip ini, jalankan
+//           `MATCH (n) DETACH DELETE n;` sekali saja agar tidak ada relasi lama.)
 // ==============================================================================
 
 // ------------------------------------------------------------------------------
@@ -304,24 +306,15 @@ UNWIND [
 MATCH (a:Individual {nama: pair[0]}), (b:Individual {nama: pair[1]})
 MERGE (a)-[:MEMILIKI_SERTIFIKAT]->(b);
 
-// 4.7 :BERJENIS_SPESIES (ObjekKayu -> Spesies)
+// 4.7 :BERJENIS_SPESIES (HANYA pada KayuBulat -> Spesies)
+// Spesies pada KayuOlahan dan ProdukJadi diinferensi secara transitif melalui
+// jalur pengolahan [:DIOLAH_MENJADI*0..] agar CQ6 benar-benar membuktikan inferensi.
 UNWIND [
-  ['kb_meranti_01',            'spesies_meranti'],
-  ['ko_meranti_01',            'spesies_meranti'],
-  ['produk_panel_meranti_01',  'spesies_meranti'],
-  ['kb_jati_01',               'spesies_jati'],
-  ['ko_jati_01',               'spesies_jati'],
-  ['produk_meja_jati_01',      'spesies_jati'],
-  ['produk_meja_jati_01',      'spesies_meranti'],
-  ['kb_ramin_01',              'spesies_ramin'],
-  ['ko_ramin_01',              'spesies_ramin'],
-  ['produk_lantai_ramin_01',   'spesies_ramin'],
-  ['kb_gaharu_01',             'spesies_gaharu'],
-  ['kb_misteri_01',            'spesies_sengon'],
-  ['ko_campuran_01',           'spesies_sengon'],
-  ['produk_kerajinan_01',      'spesies_sengon'],
-  ['produk_kursi_campuran_01', 'spesies_jati'],
-  ['produk_kursi_campuran_01', 'spesies_sengon']
+  ['kb_meranti_01', 'spesies_meranti'],
+  ['kb_jati_01',    'spesies_jati'],
+  ['kb_ramin_01',   'spesies_ramin'],
+  ['kb_gaharu_01',  'spesies_gaharu'],
+  ['kb_misteri_01', 'spesies_sengon']
 ] AS pair
 MATCH (a:Individual {nama: pair[0]}), (b:Individual {nama: pair[1]})
 MERGE (a)-[:BERJENIS_SPESIES]->(b);
@@ -361,7 +354,8 @@ UNWIND [
   ['ko_jati_01',              'tpt_pedagang_solo'],
   ['produk_meja_jati_01',     'pelabuhan_tanjung_emas'],
   ['kb_ramin_01',             'tpn_kalbar_01'],
-  ['ko_ramin_01',             'tpt_pontianak']
+  ['ko_ramin_01',             'tpt_pontianak'],
+  ['produk_lantai_ramin_01',  'tpt_pontianak']
 ] AS pair
 MATCH (a:Individual {nama: pair[0]}), (b:Individual {nama: pair[1]})
 MERGE (a)-[:BERADA_DI]->(b);

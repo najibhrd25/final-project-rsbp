@@ -33,10 +33,10 @@ Wajib menjalankan **minimal 3 CQ di kedua model** (termasuk minimal 1 CQ inferen
    - **Prolog**:
      ```prolog
      ?- asal_hutan_kayu(produk_meja_jati_01, H).
-     ?- jalur_angkut(tpn_kaltim_01, pelabuhan_tanjung_emas, Jalur).
+     ?- jalur_kustodi_produk(produk_panel_meranti_01, KB, Jalur, Pengelola).
      ```
-     *Soroti*: `produk_meja_jati_01` melacak 2 asal hutan berbeda (`hutan_hak_jateng_01` & `hutan_negara_kaltim_01`); jalur angkut melintasi 6 simpul.
-   - **Neo4j**: Jalankan **CQ3a** dan **CQ3b** dari `neo4j/queries.cypher` → tampilkan tampilan **Graph** pada CQ3b agar dosen langsung melihat rantai 6 simpul secara visual!
+     *Soroti*: `produk_meja_jati_01` melacak 2 asal hutan berbeda (`hutan_hak_jateng_01` & `hutan_negara_kaltim_01`); jalur kustodi `produk_panel_meranti_01` terhubung langsung ke `kb_meranti_01` melintasi 6 simpul beserta pengelola (`dikelola_oleh`) tiap simpul.
+   - **Neo4j**: Jalankan **CQ3a**, **CQ3b**, dan **CQ3b-Visual** dari `neo4j/queries.cypher` → tampilkan tampilan **Graph** pada `CQ3b-Visual` agar dosen langsung melihat rantai 6 simpul secara visual!
 
 2. **CQ4 (Inferensi — Validasi Seluruh Rantai Pasok)**:
    - **Prolog**: `?- produk_ekspor_legal(P).` → hanya `produk_panel_meranti_01` dan `produk_meja_jati_01` yang lolos (`produk_kursi_campuran_01` gugur karena salah satu cabangnya `ko_campuran_01` berasal dari `kb_misteri_01`).
@@ -77,15 +77,33 @@ Dosen akan meminta menambah 1 individu/fakta/rule baru lalu menjalankan ulang qu
 * **Penjelasan Mengapa Berubah Sebagian (Jebakan Keren!)**: Kekurangan `"Tidak memiliki sertifikat S-Legalitas"` **hilang**, TETAPI `pt_ekspor_baru` **tetap belum memenuhi syarat ekspor** karena satu-satunya produknya (`produk_kerajinan_01`) masih memakai hulu `kb_misteri_01` yang tidak legal!
 
 ### Skenario B — Pemasok `kth_jati_makmur` Ditambahkan Batch Spesies CITES
-* **Perubahan di Prolog**:
+* **Perubahan di Prolog** (`prolog/svlk.pl`):
   ```prolog
   dipasok_oleh(kb_gaharu_01, kth_jati_makmur).
   ```
-  Ketik `make.` → jalankan `?- boleh_deklarasi_mandiri(kth_jati_makmur).` (menjadi `false`!) dan `?- produk_ekspor_legal(produk_meja_jati_01).` (ikut gugur menjadi `false`!).
+  Simpan → ketik `make.` → jalankan `?- boleh_deklarasi_mandiri(kth_jati_makmur).` (menjadi `false`!) dan `?- produk_ekspor_legal(produk_meja_jati_01).` (ikut gugur menjadi `false`!).
+* **Perubahan di Neo4j**:
+  ```cypher
+  MATCH (b:Individual {nama: 'kb_gaharu_01'}), (p:Individual {nama: 'kth_jati_makmur'})
+  MERGE (b)-[:DIPASOK_OLEH]->(p);
+  ```
+  Jalankan ulang **CQ5** dan **CQ4** (keduanya otomatis berubah konsisten karena sudah diseragamkan!).
 * **Penjelasan**: Karena aturan `pengecualian_deklarasi_mandiri/2` aktif pada `kth_jati_makmur`, maka `dkp_001` pada `kb_jati_01` otomatis menjadi tidak sah dan merambat (*cascade*) menggugurkan legalitas `produk_meja_jati_01` di CQ4!
 
 ### Skenario C — Melengkapi Asal Hutan & Dokumen pada `kb_misteri_01`
-* **Perubahan**: tambahkan `dipanen_dari(kb_misteri_01, hutan_negara_kaltim_01)` dan `disertai_dokumen(kb_misteri_01, skshhk_001)` (di Prolog & Neo4j).
+* **Perubahan di Prolog** (`prolog/svlk.pl`):
+  ```prolog
+  dipanen_dari(kb_misteri_01, hutan_negara_kaltim_01).
+  disertai_dokumen(kb_misteri_01, skshhk_001).
+  ```
+* **Perubahan di Neo4j**:
+  ```cypher
+  MATCH (kb:Individual {nama: 'kb_misteri_01'}),
+        (h:Individual {nama: 'hutan_negara_kaltim_01'}),
+        (d:Individual {nama: 'skshhk_001'})
+  MERGE (kb)-[:DIPANEN_DARI]->(h)
+  MERGE (kb)-[:DISERTAI_DOKUMEN]->(d);
+  ```
 * **Penjelasan**:
   - **CQ3 berubah**: `produk_kerajinan_01` kini bisa dilacak ke `hutan_negara_kaltim_01`, dan `produk_kursi_campuran_01` kini punya 2 asal hutan (`hutan_hak_jateng_01` dan `hutan_negara_kaltim_01`).
   - **CQ7 berubah**: alasan `"Asal hutan tidak tercatat"` hilang dari `kb_misteri_01`, `ko_campuran_01`, dan `produk_kerajinan_01`.
@@ -97,4 +115,7 @@ Dosen akan meminta menambah 1 individu/fakta/rule baru lalu menjalankan ulang qu
 * **"Kenapa pakai `MERGE` bukan `CREATE` di Neo4j?"** → Supaya skrip bersifat *idempotent* (aman dijalankan ulang tanpa menduplikasi node/relasi), diperkuat dengan `CREATE CONSTRAINT ... IS UNIQUE`.
 * **"Kenapa di Prolog butuh `Visited` pada `jalur_angkut/3`?"** → Prolog melakukan *depth-first search*; jika graf pengangkutan punya siklus (A→B→A), rekursi naif akan *infinite loop / stack overflow*. Neo4j menangani ini otomatis lewat *relationship isomorphism* dan `shortestPath`.
 * **"Bagaimana cara membuktikan pewarisan kelas di Neo4j?"** → Melalui pola `(:Individual)-[:INSTANCE_OF]->(:Class)-[:IS_A*0..]->(:Class {nama: '...'})`, misalnya query `PemegangIzinHutan` otomatis menangkap individu `PBPHHutanNegara` dan `PemasokHutanHak`.
-* **"Mengapa CQ8 di Cypher jauh lebih panjang dari Prolog?"** → Karena Cypher adalah bahasa query graf tanpa mekanisme definisi *rule* tersimpan yang bisa dipanggil ulang (*composable predicates*), sehingga logika legalitas rantai dan pengecualian DKP harus dituliskan ulang di dalam query CQ8.
+* **"Mengapa CQ8 di Cypher jauh lebih panjang dari Prolog?"** → Karena Cypher adalah bahasa query graf tanpa mekanisme definisi *rule* tersimpan yang bisa dipanggil ulang (*composable predicates*), sehingga logika legalitas rantai dan pengecualian DKP harus dituliskan ulang lewat subquery `CALL` di dalam CQ4 maupun CQ8.
+* **"Kenapa masa berlaku `skshhk_001` (`2026-10-15`) dianggap valid padahal tanggal acuan `2026-12-15`?"** → Dokumen angkutan (`SKSHHK`/`SKSHHKO`/`SAKR`/`DKP`) hanya berlaku selama **periode transit pengangkutan** (Oktober 2026), sehingga divalidasi konsistensi rentangnya (`masaBerlaku >= tanggalTerbit`). Sebaliknya, `Sertifikat` (S-Legalitas) dan `DokumenEkspor` (V-Legal) wajib masih aktif pada **tanggal acuan ekspor (`2026-12-15`)**.
+* **"Bukankah hutan hak (KTH) tidak memakai izin konsesi, kenapa masuk subkelas `PemegangIzinHutan`?"** → Benar secara regulasi hutan hak berbasis hak atas lahan, bukan izin PBPH. Di model ini `PemegangIzinHutan` dipertahankan dari struktur kelas proposal sebagai pengelompokan umum pelaku hulu pemanen kayu, lalu dibedakan di level 4 menjadi `PBPHHutanNegara` (default DKP = `false`) dan `PemasokHutanHak` (default DKP = `true`).
+* **"Kenapa di proposal sempat menyebut CQ7–CQ8 akan berbeda karena CWA, tapi hasilnya sama?"** → Kalimat di proposal ditulis saat menyiapkan kemungkinan ditempatkan di Pasangan A (Prolog vs Ontologi OWL yang menganut *Open World Assumption*). Setelah diimplementasikan pada Pasangan C, ternyata `NOT EXISTS` di Neo4j juga beroperasi secara *closed world* atas graf tersimpan sehingga hasil akhirnya identik, sementara perbedaan nyatanya ada pada komposabilitas negasi atas rule rekursif.

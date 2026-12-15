@@ -59,7 +59,7 @@ run_cq2 :-
 
 % CQ3: Dari asal hutan mana saja kayu pada suatu produk ekspor berasal, baik langsung maupun melalui rantai pengolahan?
 run_cq3 :-
-    writeln('--- CQ3 (Inferensi - Rekursif): Asal Hutan Produk Ekspor & Jalur Angkut ---'),
+    writeln('--- CQ3 (Inferensi - Rekursif): Asal Hutan Produk Ekspor & Jalur Kustodi ---'),
     forall(
         adalah_kelas(Produk, 'ProdukJadi'),
         (   setof(H, asal_hutan_kayu(Produk, H), DaftarHutan)
@@ -67,11 +67,11 @@ run_cq3 :-
         ;   format('  Produk: ~w -> Asal Hutan: [TIDAK DITEMUKAN]~n', [Produk])
         )
     ),
-    writeln('  [Jalur Pengangkutan 6 Simpul (tpn_kaltim_01 -> pelabuhan_tanjung_emas)]:'),
+    writeln('  [Jalur Pengangkutan & Pengelola Tiap Simpul Berbasis Produk (berada_di + diangkut_ke + dikelola_oleh)]:'),
     forall(
-        jalur_angkut(tpn_kaltim_01, pelabuhan_tanjung_emas, Jalur),
+        jalur_kustodi_produk(Produk, KB, Jalur, JalurPengelola),
         (   length(Jalur, Panjang),
-            format('    -> (~w simpul): ~w~n', [Panjang, Jalur])
+            format('    -> ~w (dari ~w, ~w simpul): ~w~n', [Produk, KB, Panjang, JalurPengelola])
         )
     ),
     nl.

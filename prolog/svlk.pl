@@ -396,27 +396,15 @@ memiliki_sertifikat(pt_furniture_jepara, sert_slk_004).
 memiliki_sertifikat(pt_ekspor_nusantara, sert_slk_005).
 memiliki_sertifikat(pt_ekspor_tunas, sert_slk_006).
 
-% --- 3.7 berjenis_spesies(ObjekKayu, Spesies) ---
+% --- 3.7 berjenis_spesies(KayuBulat, Spesies) ---
+% Catatan pemodelan: fakta spesies HANYA dicatat pada KayuBulat (hulu).
+% Spesies pada KayuOlahan dan ProdukJadi diinferensi secara rekursif melalui
+% rantai pengolahan diolah_menjadi/2 (lihat spesies_batch/2 & memuat_spesies_cites/2).
 berjenis_spesies(kb_meranti_01, spesies_meranti).
-berjenis_spesies(ko_meranti_01, spesies_meranti).
-berjenis_spesies(produk_panel_meranti_01, spesies_meranti).
-
 berjenis_spesies(kb_jati_01, spesies_jati).
-berjenis_spesies(ko_jati_01, spesies_jati).
-berjenis_spesies(produk_meja_jati_01, spesies_jati).
-berjenis_spesies(produk_meja_jati_01, spesies_meranti).
-
 berjenis_spesies(kb_ramin_01, spesies_ramin).
-berjenis_spesies(ko_ramin_01, spesies_ramin).
-berjenis_spesies(produk_lantai_ramin_01, spesies_ramin).
 berjenis_spesies(kb_gaharu_01, spesies_gaharu).
-
 berjenis_spesies(kb_misteri_01, spesies_sengon).
-berjenis_spesies(ko_campuran_01, spesies_sengon).
-berjenis_spesies(produk_kerajinan_01, spesies_sengon).
-
-berjenis_spesies(produk_kursi_campuran_01, spesies_jati).
-berjenis_spesies(produk_kursi_campuran_01, spesies_sengon).
 
 % --- 3.8 Relasi pendukung rantai pasok: dipasok_oleh & diproduksi_oleh ---
 dipasok_oleh(kb_meranti_01, pt_rimba_borneo).
@@ -435,7 +423,7 @@ diproduksi_oleh(produk_lantai_ramin_01, pt_ekspor_nusantara).
 diproduksi_oleh(produk_kerajinan_01, pt_ekspor_baru).
 diproduksi_oleh(produk_kursi_campuran_01, pt_ekspor_tunas).
 
-% Relasi lokasi awal batch pada titik simpul (untuk pelacakan jalur angkut)
+% Relasi lokasi batch pada titik simpul (menghubungkan batch dengan jalur diangkut_ke)
 berada_di(kb_meranti_01, tpn_kaltim_01).
 berada_di(ko_meranti_01, tpt_samarinda).
 berada_di(produk_panel_meranti_01, pelabuhan_tanjung_emas).
@@ -444,6 +432,7 @@ berada_di(ko_jati_01, tpt_pedagang_solo).
 berada_di(produk_meja_jati_01, pelabuhan_tanjung_emas).
 berada_di(kb_ramin_01, tpn_kalbar_01).
 berada_di(ko_ramin_01, tpt_pontianak).
+berada_di(produk_lantai_ramin_01, tpt_pontianak).
 
 % ==============================================================================
 % 4. RULES INFERENSI (14 RULES: TAKSONOMI, REKURSIF, DEFAULT/EXCEPTION, NAF)
@@ -504,7 +493,13 @@ asal_hutan_kayu(Kayu, Hutan) :-
     diolah_menjadi(Sumber, Kayu),
     asal_hutan_kayu(Sumber, Hutan).
 
-% --- Rule 5: Pencarian jalur pengangkutan REKURSIF dengan deteksi siklus (CQ3) ---
+% --- Rule 5: Pencarian jalur pengangkutan REKURSIF + keterkaitan batch & pengelola (CQ3) ---
+berasal_dari_kayu(Kayu, Sumber) :-
+    diolah_menjadi(Sumber, Kayu).
+berasal_dari_kayu(Kayu, Sumber) :-
+    diolah_menjadi(Tengah, Kayu),
+    berasal_dari_kayu(Tengah, Sumber).
+
 jalur_angkut(Asal, Tujuan, Jalur) :-
     jalur_angkut_dfs(Asal, Tujuan, [Asal], JalurTerbalik),
     reverse(JalurTerbalik, Jalur).
@@ -515,13 +510,29 @@ jalur_angkut_dfs(Sekarang, Tujuan, Visited, Hasil) :-
     \+ member(Berikutnya, Visited),
     jalur_angkut_dfs(Berikutnya, Tujuan, [Berikutnya | Visited], Hasil).
 
-% --- Rule 6: Propagasi spesies CITES secara REKURSIF (CQ6) ---
-memuat_spesies_cites(Batch, Spesies) :-
-    berjenis_spesies(Batch, Spesies),
-    adalah_kelas(Spesies, 'SpesiesCITES').
-memuat_spesies_cites(Batch, Spesies) :-
+pasang_pengelola(Simpul, Simpul-Pengelola) :-
+    dikelola_oleh(Simpul, Pengelola).
+
+% Melacak jalur pengangkutan dari KayuBulat hulu hingga ProdukJadi beserta pengelolanya
+jalur_kustodi_produk(Produk, KayuBulat, JalurSimpul, JalurPengelola) :-
+    adalah_kelas(Produk, 'ProdukJadi'),
+    berasal_dari_kayu(Produk, KayuBulat),
+    adalah_kelas(KayuBulat, 'KayuBulat'),
+    berada_di(KayuBulat, SimpulAsal),
+    berada_di(Produk, SimpulTujuan),
+    jalur_angkut(SimpulAsal, SimpulTujuan, JalurSimpul),
+    maplist(pasang_pengelola, JalurSimpul, JalurPengelola).
+
+% --- Rule 6: Propagasi spesies & deteksi spesies CITES secara REKURSIF (CQ6) ---
+spesies_batch(Batch, Spesies) :-
+    berjenis_spesies(Batch, Spesies).
+spesies_batch(Batch, Spesies) :-
     diolah_menjadi(Sumber, Batch),
-    memuat_spesies_cites(Sumber, Spesies).
+    spesies_batch(Sumber, Spesies).
+
+memuat_spesies_cites(Batch, Spesies) :-
+    spesies_batch(Batch, Spesies),
+    adalah_kelas(Spesies, 'SpesiesCITES').
 
 % --- Rule 7: Pewarisan nilai default Deklarasi Mandiri dari kelas paling spesifik (CQ5) ---
 default_deklarasi_pelaku(Pelaku, Nilai) :-
@@ -563,8 +574,23 @@ tidak_boleh_deklarasi_mandiri(Pelaku, Alasan) :-
 pelaku_batch(Batch, Pelaku) :- dipasok_oleh(Batch, Pelaku).
 pelaku_batch(Batch, Pelaku) :- diproduksi_oleh(Batch, Pelaku).
 
+% Validitas masa berlaku dokumen:
+% - DokumenEkspor (V-Legal) harus masih aktif pada tanggal_acuan ekspor.
+% - DokumenAngkutan (SKSHHK/SKSHHKO/SAKR/DKP) berlaku selama periode transit
+%   sehingga diperiksa konsistensi rentang tanggal (masaBerlaku >= tanggalTerbit).
+dokumen_masa_berlaku_valid(Dokumen) :-
+    atribut(Dokumen, tanggalTerbit, TglTerbit),
+    atribut(Dokumen, masaBerlaku, Batas),
+    Batas @>= TglTerbit,
+    (   adalah_kelas(Dokumen, 'DokumenEkspor')
+    ->  tanggal_acuan(HariIni),
+        Batas @>= HariIni
+    ;   true
+    ).
+
 dokumen_batch_sah(Batch, Dokumen) :-
     disertai_dokumen(Batch, Dokumen),
+    dokumen_masa_berlaku_valid(Dokumen),
     (   atribut(Dokumen, jenisDokumen, 'DKP')
     ->  % Klausa SK.9895/2022 Lampiran 6: DKP hanya sah jika bukan CITES & pemasok berhak DKP
         \+ memuat_spesies_cites(Batch, _),

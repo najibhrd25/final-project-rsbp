@@ -20,14 +20,17 @@ Domain: Legalitas Kayu dan Rantai Kustodi SVLK (Kelompok 13)
   Batch: ko_ramin_01 | Dokumen: skshhko_002 (SKSHHKO - SKSHHKO-PTK-2026-007)
   Batch: ko_campuran_01 | Dokumen: skshhko_003 (SKSHHKO - SKSHHKO-RIU-2026-011)
 
---- CQ3 (Inferensi - Rekursif): Asal Hutan Produk Ekspor & Jalur Angkut ---
+--- CQ3 (Inferensi - Rekursif): Asal Hutan Produk Ekspor & Jalur Kustodi ---
   Produk: produk_panel_meranti_01 -> Asal Hutan: [hutan_negara_kaltim_01]
   Produk: produk_meja_jati_01 -> Asal Hutan: [hutan_hak_jateng_01,hutan_negara_kaltim_01]
   Produk: produk_lantai_ramin_01 -> Asal Hutan: [hutan_hak_kalbar_01]
   Produk: produk_kerajinan_01 -> Asal Hutan: [TIDAK DITEMUKAN]
   Produk: produk_kursi_campuran_01 -> Asal Hutan: [hutan_hak_jateng_01]
-  [Jalur Pengangkutan 6 Simpul (tpn_kaltim_01 -> pelabuhan_tanjung_emas)]:
-    -> (6 simpul): [tpn_kaltim_01,tpk_hutan_kaltim,tpk_antara_mahakam,tpt_samarinda,gudang_jepara,pelabuhan_tanjung_emas]
+  [Jalur Pengangkutan & Pengelola Tiap Simpul Berbasis Produk (berada_di + diangkut_ke + dikelola_oleh)]:
+    -> produk_panel_meranti_01 (dari kb_meranti_01, 6 simpul): [tpn_kaltim_01-pt_rimba_borneo,tpk_hutan_kaltim-pt_rimba_borneo,tpk_antara_mahakam-pt_rimba_borneo,tpt_samarinda-pt_sawmill_samarinda,gudang_jepara-pt_furniture_jepara,pelabuhan_tanjung_emas-pt_furniture_jepara]
+    -> produk_meja_jati_01 (dari kb_jati_01, 4 simpul): [tpn_jateng_01-kth_jati_makmur,tpt_pedagang_solo-ud_kayu_rakyat,gudang_jepara-pt_furniture_jepara,pelabuhan_tanjung_emas-pt_furniture_jepara]
+    -> produk_meja_jati_01 (dari kb_meranti_01, 6 simpul): [tpn_kaltim_01-pt_rimba_borneo,tpk_hutan_kaltim-pt_rimba_borneo,tpk_antara_mahakam-pt_rimba_borneo,tpt_samarinda-pt_sawmill_samarinda,gudang_jepara-pt_furniture_jepara,pelabuhan_tanjung_emas-pt_furniture_jepara]
+    -> produk_lantai_ramin_01 (dari kb_ramin_01, 2 simpul): [tpn_kalbar_01-kth_ramin_barat,tpt_pontianak-pt_ekspor_nusantara]
 
 --- CQ4 (Inferensi - Validasi Rantai Rekursif): Produk Ekspor Rantai Legal ---
   [LEGAL PENUH]:
